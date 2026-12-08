@@ -1790,12 +1790,7 @@
                 shuffledQuestions = shuffleArray(uniqueQuestions);
                 monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
             } else {
-                // 復活時は次の問題へ進める（同じ問題を出さないため）
-                questionIndex++;
-                if (questionIndex % QUESTIONS_PER_STAGE === 0) {
-                    stage++;
-                    monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
-                }
+                // 復活時は誤答した問題から再開する（questionIndexは進めない）
             }
 
             monkeyOnCart = false;
@@ -2289,3 +2284,4 @@
     </script>
 </body>
 </html>
+
