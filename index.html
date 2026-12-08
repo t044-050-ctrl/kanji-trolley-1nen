@@ -697,6 +697,7 @@
         let currentQuestion = null;
         let shuffledQuestions = [];
         let questionIndex = 0;
+        let restartQuestionIndex = 0;
         let stage = 1;
         let isAnimating = false;
         let gameState = 'start';
@@ -1790,7 +1791,9 @@
                 shuffledQuestions = shuffleArray(uniqueQuestions);
                 monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
             } else {
-                // 復活時は誤答した問題から再開する（questionIndexは進めない）
+                // ゲームオーバー時に保存した問題から毎回再開する
+                questionIndex = restartQuestionIndex;
+                stage = Math.floor(questionIndex / QUESTIONS_PER_STAGE) + 1;
             }
 
             monkeyOnCart = false;
@@ -2124,6 +2127,7 @@
 
         function showEndScreen() {
             gameState = 'gameover';
+            restartQuestionIndex = questionIndex;
             gameOverCount++;
             endScreen.classList.remove('hidden');
             playerNameDisplay.textContent = `${playerName} さん`;
@@ -2284,4 +2288,7 @@
     </script>
 </body>
 </html>
+
+
+
 
