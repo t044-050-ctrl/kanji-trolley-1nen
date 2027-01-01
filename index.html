@@ -3,10 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>かん字トロッコ１年</title>
-<meta property="og:title" content="かん字トロッコ１年">
-    <meta property="og:description" content="【１年国語】漢字の正しい読みを選ぶ学習ゲームです。">
-    <meta property="og:type" content="website">
+    <title>かん字トロッコ</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,16 +16,6 @@
             touch-action: manipulation;
             overflow: hidden;
             user-select: none;
-        }
-        /* 長押し・ダブルタップによるブラウザ標準メニューを抑止 */
-        html, body, #capture-area, #capture-area * {
-            -webkit-touch-callout: none;
-            -webkit-user-select: none;
-            user-select: none;
-        }
-        input, textarea {
-            -webkit-user-select: text;
-            user-select: text;
         }
         .text-shadow { text-shadow: 3px 3px 6px rgba(0,0,0,0.6); }
         .correct-text-pop { 
@@ -209,6 +196,16 @@
                  </div>
 
                  <button id="start-button" class="w-full py-4 bg-green-600 text-white rounded-2xl text-2xl font-black hover:bg-green-500 transition-all duration-200 shadow-lg border-b-4 border-green-800 active:scale-95 whitespace-nowrap">ゲームかいし！</button>
+                 <button id="open-spell-button" type="button" class="mt-3 w-full py-3 bg-amber-500 text-white rounded-2xl text-lg font-black hover:bg-amber-400 transition-all duration-200 shadow-md border-b-4 border-amber-700 active:scale-95 whitespace-nowrap">📜 じゅもんでつづきから</button>
+                 <div id="spell-input-panel" class="hidden mt-3 p-3 bg-amber-50 rounded-2xl border-2 border-amber-400 shadow-inner">
+                     <p class="text-xs font-bold text-amber-900 mb-2">ひらがな6もじのじゅもんをいれてね</p>
+                     <input type="text" id="spell-input" maxlength="6" placeholder="れい：あいうえおか" class="w-full h-12 text-center text-2xl font-black tracking-widest rounded-xl border-2 border-orange-500 bg-white text-amber-900 placeholder:text-gray-400 focus:outline-none focus:border-orange-600 mb-2">
+                     <p id="spell-error" class="hidden text-sm font-bold text-red-600 mb-2">じゅもんがちがいます</p>
+                     <div class="flex gap-2">
+                         <button id="load-spell-button" type="button" class="flex-1 py-2 bg-blue-600 text-white rounded-xl font-black hover:bg-blue-500 border-b-4 border-blue-800 active:scale-95 whitespace-nowrap">よみこむ</button>
+                         <button id="close-spell-button" type="button" class="px-5 py-2 bg-gray-300 text-gray-800 rounded-xl font-black hover:bg-gray-200 border-b-4 border-gray-400 active:scale-95 whitespace-nowrap">とじる</button>
+                     </div>
+                 </div>
                  <div class="mt-5 w-full text-center">
                     <p class="text-base md:text-lg font-black text-amber-900 leading-relaxed">
                         <span>⌨️ キーボードの</span>
@@ -329,6 +326,15 @@
                     <p id="final-score" class="text-xl sm:text-2xl md:text-3xl font-black text-yellow-300 whitespace-nowrap"></p>
                     <button id="screenshot-button" title="けっかをがぞうでほぞん" class="text-2xl p-2 rounded-full bg-white/20 hover:bg-white/30 active:scale-90 transition-all">📸</button>
                  </div>
+
+                 <div id="spell-save-area" class="w-full max-w-md mb-4 px-4 py-3 bg-white/10 border border-white/20 rounded-2xl flex flex-col items-center gap-2">
+                    <p class="text-xs font-bold text-gray-300 whitespace-nowrap">ふっかつのじゅもん</p>
+                    <div class="flex items-center justify-center gap-3">
+                        <span id="spell-code-display" class="w-52 py-2 bg-gray-900/90 text-white text-2xl font-black tracking-widest text-center rounded-xl select-all whitespace-nowrap"></span>
+                        <button id="copy-spell-button" type="button" class="px-4 py-2 bg-amber-400 text-white text-sm font-black rounded-xl border-b-4 border-amber-600 hover:bg-amber-300 active:scale-95 whitespace-nowrap">コピー</button>
+                    </div>
+                    <p id="spell-copy-msg" class="hidden text-xs font-bold text-green-400 whitespace-nowrap">じゅもんをコピーしました！</p>
+                 </div>
                  
                  <div id="toast-msg" class="hidden text-sm text-green-400 font-bold mb-4 whitespace-nowrap">スクリーンショットをほぞんしました！</div>
 
@@ -342,15 +348,6 @@
     </div>
 
     <script>
-        // 長押し・右クリックのコンテキストメニューとダブルクリック動作を無効化
-        document.addEventListener('contextmenu', (event) => {
-            event.preventDefault();
-        }, { capture: true });
-
-        document.addEventListener('dblclick', (event) => {
-            event.preventDefault();
-        }, { capture: true });
-
         // --- DOM Elements ---
         const startScreen = document.getElementById('start-screen');
         const endScreen = document.getElementById('end-screen');
@@ -389,6 +386,46 @@
         const playerNameDisplay = document.getElementById('player-name-display');
         const datetimeDisplay = document.getElementById('datetime-display');
         const toastMsg = document.getElementById('toast-msg');
+        const openSpellButton = document.getElementById('open-spell-button');
+        const spellInputPanel = document.getElementById('spell-input-panel');
+        const spellInput = document.getElementById('spell-input');
+        const spellError = document.getElementById('spell-error');
+        const loadSpellButton = document.getElementById('load-spell-button');
+        const closeSpellButton = document.getElementById('close-spell-button');
+        const spellCodeDisplay = document.getElementById('spell-code-display');
+        const copySpellButton = document.getElementById('copy-spell-button');
+        const spellCopyMsg = document.getElementById('spell-copy-msg');
+
+        // --- ふっかつのじゅもん（ひらがな6もじ）ロジック ---
+        const SPELL_CHARS = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらり';
+        const SPELL_BASE = SPELL_CHARS.length; // 40
+
+        function encodeSpell(stageVal, moneyVal) {
+            const d0 = Math.max(1, Math.min(39, stageVal));
+            let mUnits = Math.max(0, Math.min(199999, Math.floor(moneyVal / 100)));
+            const d4 = mUnits % SPELL_BASE; mUnits = Math.floor(mUnits / SPELL_BASE);
+            const d3 = mUnits % SPELL_BASE; mUnits = Math.floor(mUnits / SPELL_BASE);
+            const d2 = mUnits % SPELL_BASE; mUnits = Math.floor(mUnits / SPELL_BASE);
+            const d1 = mUnits % SPELL_BASE;
+            const d5 = (d0 * 3 + d1 * 5 + d2 * 7 + d3 * 11 + d4 * 13) % SPELL_BASE;
+            return [d0, d1, d2, d3, d4, d5].map(d => SPELL_CHARS[d]).join('');
+        }
+
+        function decodeSpell(rawStr) {
+            const str = (rawStr || '').trim();
+            if (str.length !== 6) return null;
+            const digits = [];
+            for (let i = 0; i < 6; i++) {
+                const idx = SPELL_CHARS.indexOf(str[i]);
+                if (idx === -1) return null;
+                digits.push(idx);
+            }
+            const [d0, d1, d2, d3, d4, d5] = digits;
+            const expectedCheck = (d0 * 3 + d1 * 5 + d2 * 7 + d3 * 11 + d4 * 13) % SPELL_BASE;
+            if (d5 !== expectedCheck || d0 < 1) return null;
+            const mUnits = ((d1 * SPELL_BASE + d2) * SPELL_BASE + d3) * SPELL_BASE + d4;
+            return { stage: d0, money: mUnits * 100 };
+        }
 
         // --- iOS風文字パネル Elements ---
         const iosKeypad = document.getElementById('ios-keypad');
@@ -622,12 +659,12 @@
 
         // --- Game Data (Grade 1 Kanji) ---
         const rawQuestions = [
-            { kanji: '一つ', correct: 'ひとつ', incorrect: 'いちつ' }, { kanji: '二つ', correct: 'ふたつ', incorrect: 'につ' },
+            { kanji: '一つ', correct: 'ひとつ', incorrect: 'いちつ' }, { kanji: 'ニつ', correct: 'ふたつ', incorrect: 'につ' },
             { kanji: '三つ', correct: 'みっつ', incorrect: 'さんつ' }, { kanji: '四つ', correct: 'よっつ', incorrect: 'よんつ' },
             { kanji: '五つ', correct: 'いつつ', incorrect: 'ごつ' }, { kanji: '六つ', correct: 'むっつ', incorrect: 'ろくつ' },
             { kanji: '七つ', correct: 'ななつ', incorrect: 'しちつ' }, { kanji: '八つ', correct: 'やっつ', incorrect: 'はちつ' },
             { kanji: '九つ', correct: 'ここのつ', incorrect: 'きゅうつ' }, { kanji: '十', correct: 'とお', incorrect: 'とう' },
-            { kanji: '一とう', correct: 'いっとう', incorrect: 'いちとう' }, { kanji: '二まい', correct: 'にまい', incorrect: 'こまい' },
+            { kanji: '一とう', correct: 'いっとう', incorrect: 'いちとう' }, { kanji: 'ニまい', correct: 'にまい', incorrect: 'こまい' },
             { kanji: '三わ', correct: 'さんわ', incorrect: 'きんわ' }, { kanji: '四さつ', correct: 'よんさつ', incorrect: 'よさつ' },
             { kanji: '五だい', correct: 'ごだい', incorrect: 'こだい' }, { kanji: '六ぽん', correct: 'ろっぽん', incorrect: 'ろくぽん' },
             { kanji: '七そく', correct: 'ななそく', incorrect: 'なたそく' }, { kanji: '八ぴき', correct: 'はっぴき', incorrect: 'はちぴき' },
@@ -649,7 +686,7 @@
             { kanji: '木よう日', correct: 'もくようび', incorrect: 'きようび' }, { kanji: 'お金', correct: 'おかね', incorrect: 'おがね' },
             { kanji: '金よう日', correct: 'きんようび', incorrect: 'かねようび' }, { kanji: '土', correct: 'つち', incorrect: 'うち' },
             { kanji: '土よう日', correct: 'どようび', incorrect: 'つちようび' }, { kanji: '一日', correct: 'ついたち', incorrect: 'にちにち' },
-            { kanji: '二日', correct: 'ふつか', incorrect: 'ににち' }, { kanji: '三日', correct: 'みっか', incorrect: 'さんにち' },
+            { kanji: 'ニ日', correct: 'ふつか', incorrect: 'ににち' }, { kanji: '三日', correct: 'みっか', incorrect: 'さんにち' },
             { kanji: '四日', correct: 'よっか', incorrect: 'よんにち' }, { kanji: '五日', correct: 'いつか', incorrect: 'ごにち' },
             { kanji: '六日', correct: 'むいか', incorrect: 'ろくにち' }, { kanji: '七日', correct: 'なのか', incorrect: 'ななにち' },
             { kanji: '八日', correct: 'ようか', incorrect: 'はちにち' }, { kanji: '九日', correct: 'ここのか', incorrect: 'きゅうにち' },
@@ -697,7 +734,6 @@
         let currentQuestion = null;
         let shuffledQuestions = [];
         let questionIndex = 0;
-        let restartQuestionIndex = 0;
         let stage = 1;
         let isAnimating = false;
         let gameState = 'start';
@@ -1777,12 +1813,20 @@
             stageDisplay.textContent = `ステージ ${stage} (${inStageNum}/${QUESTIONS_PER_STAGE}もん)`;
         }
 
-        function startGame(isRevive = false) {
+        function startGame(isRevive = false, loadedData = null) {
             initAudio();
             hideKeypad();
             clearChoiceTimeouts();
             clearInterval(timerId);
-            if (!isRevive) {
+            if (loadedData) {
+                playerName = nameInput.value.trim() || 'ななし';
+                money = loadedData.money;
+                stage = loadedData.stage;
+                questionIndex = (stage - 1) * QUESTIONS_PER_STAGE;
+                gameOverCount = 0;
+                shuffledQuestions = shuffleArray(uniqueQuestions);
+                monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+            } else if (!isRevive) {
                 playerName = nameInput.value.trim() || 'ななし';
                 money = 0;
                 stage = 1;
@@ -1791,9 +1835,12 @@
                 shuffledQuestions = shuffleArray(uniqueQuestions);
                 monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
             } else {
-                // ゲームオーバー時に保存した問題から毎回再開する
-                questionIndex = restartQuestionIndex;
-                stage = Math.floor(questionIndex / QUESTIONS_PER_STAGE) + 1;
+                // 復活時は次の問題へ進める（同じ問題を出さないため）
+                questionIndex++;
+                if (questionIndex % QUESTIONS_PER_STAGE === 0) {
+                    stage++;
+                    monkeyAppearQuestionInStage = Math.floor(Math.random() * QUESTIONS_PER_STAGE);
+                }
             }
 
             monkeyOnCart = false;
@@ -1900,6 +1947,8 @@
                 timerDisplay.textContent = Math.max(0, timeLeft);
 
                 if (timeLeft <= 3 && timeLeft > 0) {
+                    timerDisplay.classList.remove('text-yellow-300');
+                    timerDisplay.classList.add('text-red-500');
                     playSound('tick');
                 }
 
@@ -2127,7 +2176,6 @@
 
         function showEndScreen() {
             gameState = 'gameover';
-            restartQuestionIndex = questionIndex;
             gameOverCount++;
             endScreen.classList.remove('hidden');
             playerNameDisplay.textContent = `${playerName} さん`;
@@ -2135,6 +2183,10 @@
             const now = new Date();
             datetimeDisplay.textContent = `${now.getFullYear()}/${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
             finalScore.textContent = `しょう金: ${money.toLocaleString()}円`;
+
+            // ふっかつのじゅもん表示を更新
+            spellCodeDisplay.textContent = encodeSpell(stage, money);
+            spellCopyMsg.classList.add('hidden');
 
             endMessage.textContent = 'GAME OVER';
             endMessage.className = 'text-4xl sm:text-5xl md:text-6xl font-extrabold mb-4 text-shadow text-red-500 tracking-wider text-center whitespace-nowrap';
@@ -2218,6 +2270,40 @@
 
         // --- Event Listeners ---
         startButton.addEventListener('click', () => startGame(false));
+        openSpellButton.addEventListener('click', () => {
+            spellError.classList.add('hidden');
+            spellInputPanel.classList.toggle('hidden');
+            if (!spellInputPanel.classList.contains('hidden')) {
+                spellInput.focus();
+            }
+        });
+        closeSpellButton.addEventListener('click', () => {
+            spellInputPanel.classList.add('hidden');
+            spellError.classList.add('hidden');
+        });
+        loadSpellButton.addEventListener('click', () => {
+            const data = decodeSpell(spellInput.value);
+            if (!data) {
+                spellError.classList.remove('hidden');
+                return;
+            }
+            spellError.classList.add('hidden');
+            spellInputPanel.classList.add('hidden');
+            startGame(false, data);
+        });
+        copySpellButton.addEventListener('click', () => {
+            const code = spellCodeDisplay.textContent;
+            const temp = document.createElement('textarea');
+            temp.value = code;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {}
+            document.body.removeChild(temp);
+            spellCopyMsg.classList.remove('hidden');
+            setTimeout(() => spellCopyMsg.classList.add('hidden'), 2500);
+        });
         quitButton.addEventListener('click', returnToTitle);
         choiceAButton.addEventListener('click', () => handleChoice('left'));
         choiceBButton.addEventListener('click', () => handleChoice('right'));
@@ -2288,7 +2374,3 @@
     </script>
 </body>
 </html>
-
-
-
-
